@@ -1,0 +1,89 @@
+---
+import Base from '../layouts/Base.astro';
+import { getCollection } from 'astro:content';
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+const hasNotes = notes.length > 0;
+const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+<Base>
+<main>
+<section id="top" style="max-width: 1240px; margin: 0 auto; padding: 24px clamp(20px, 4vw, 60px) 88px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 48px 56px">
+<div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 28px">
+<h1 style="margin: 0; font-size: clamp(38px, 4.6vw, 62px); line-height: 1.06; font-weight: 400; font-stretch: 125%; letter-spacing: -0.02em; text-wrap: balance">Think in decades</h1>
+<p style="margin: 0; max-width: 30em; font-size: 20px">Aeternus is a small independent lab. We work on hard problems where the solutions serve future generations.</p>
+{hasNotes && <a href="#notes" style="display: inline-block; padding: 15px 26px; background: #EDEDED; color: #000000; text-decoration: none; font-weight: 500">Read the notes</a>}
+</div>
+<figure style="flex: 1 1 480px; min-width: 0; margin: 0; display: flex; flex-direction: column; gap: 20px">
+<svg viewBox="-500 -500 1000 1000" role="img" aria-label="A looping curve that winds around a ring and never closes" style="width: 100%; height: auto; display: block">
+<path id="curve" d="" fill="none" stroke="#BFBFBF" stroke-width="1.3" stroke-linejoin="round"></path>
+<circle id="dot" cx="0" cy="0" r="11" fill="#F5B82E" stroke="#000000" stroke-width="3"></circle>
+</svg>
+<div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 16px">
+<label for="turns" style="flex: 0 0 auto">Run it longer</label>
+<input id="turns" type="range" min="3" max="120" step="1" value="34" style="flex: 1 1 180px; min-width: 0; height: 44px; margin: 0; accent-color: #EDEDED">
+<output id="out" for="turns" style="flex: 0 0 5.5em; font-variant-numeric: tabular-nums"><span id="turnsOut">34</span> turns</output>
+</div>
+</figure>
+</section>
+
+<section id="research" style="background: #111111">
+<div style="max-width: 1240px; margin: 0 auto; padding: 88px clamp(20px, 4vw, 60px); box-sizing: border-box; display: flex; flex-direction: column; gap: 56px">
+<h2 style="margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.15; font-weight: 400; font-stretch: 125%; letter-spacing: -0.01em; max-width: 20em">Our focus</h2>
+<div style="display: flex; flex-direction: column; gap: 52px">
+<article style="display: flex; flex-wrap: wrap; gap: 12px 56px">
+<h3 style="margin: 0; flex: 1 1 260px; font-size: 22px; line-height: 1.35; font-weight: 500">AI alignment</h3>
+<div style="flex: 2.4 1 420px; min-width: 0"><p style="margin: 0 0 10px; font-size: 26px; line-height: 1.3; max-width: 27em">Does an AI agent keep to its instructions after weeks of work, or does it drift?</p><p style="margin: 0; max-width: 38em; color: #A8A8A8">Small, repeatable experiments on long-running agents that can be run from a single machine.</p></div>
+</article>
+<article style="display: flex; flex-wrap: wrap; gap: 12px 56px">
+<h3 style="margin: 0; flex: 1 1 260px; font-size: 22px; line-height: 1.35; font-weight: 500">Civilization</h3>
+<div style="flex: 2.4 1 420px; min-width: 0"><p style="margin: 0 0 10px; font-size: 26px; line-height: 1.3; max-width: 27em">What keeps a civilization alive and thriving across generations, and what makes one fall apart?</p><p style="margin: 0; max-width: 38em; color: #A8A8A8">How people cooperate at scale, and how AI could help them do it: keeping knowledge alive, coordinating large shared projects, and carrying work forward after the people who started it are gone.</p></div>
+</article>
+<article style="display: flex; flex-wrap: wrap; gap: 12px 56px">
+<h3 style="margin: 0; flex: 1 1 260px; font-size: 22px; line-height: 1.35; font-weight: 500">Physics</h3>
+<div style="flex: 2.4 1 420px; min-width: 0"><p style="margin: 0 0 10px; font-size: 26px; line-height: 1.3; max-width: 27em">What would it take to build things that last for centuries?</p><p style="margin: 0; max-width: 38em; color: #A8A8A8">Wear, fatigue and failure in materials and machines, studied with models and simulations one person can run.</p></div>
+</article>
+</div>
+</div>
+</section>
+
+{notes.length > 0 && (
+<section id="notes" style="max-width: 1240px; margin: 0 auto; padding: 88px clamp(20px, 4vw, 60px); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 40px 56px">
+<div style="flex: 1 1 260px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: clamp(28px, 3vw, 40px); line-height: 1.15; font-weight: 400; font-stretch: 125%; letter-spacing: -0.01em">Lab notes</h2>
+<p style="margin: 0; max-width: 24em; color: #A8A8A8">Write-ups of finished work, work in progress, and experiments that failed.</p>
+</div>
+<div style="flex: 2.4 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 40px">
+{notes.map((n) => (
+<article><h3 style="margin: 0 0 6px; font-size: 26px; line-height: 1.3; font-weight: 400"><a href={`/notes/${n.id}/`}>{n.data.title}</a></h3><p style="margin: 0 0 6px; max-width: 38em">{n.data.summary}</p><p style="margin: 0; font-size: 16px; color: #A8A8A8">{n.data.area}, {fmt(n.data.date)}</p></article>
+))}
+</div>
+</section>
+)}
+
+<section id="about" style="background: #1C1C1C; color: #EDEDED">
+<div style="max-width: 1240px; margin: 0 auto; padding: 88px clamp(20px, 4vw, 60px); box-sizing: border-box; display: flex; flex-wrap: wrap; gap: 40px 56px">
+<h2 style="margin: 0; flex: 1 1 400px; font-size: clamp(28px, 3vw, 40px); line-height: 1.15; font-weight: 400; font-stretch: 125%; letter-spacing: -0.01em; text-wrap: balance">About</h2>
+<div style="flex: 1.3 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<p style="margin: 0; max-width: 36em">Aeternus was started in North Carolina by a small team of thinkers and explorers. We fantasize about the time when humans as a collective would build things for the next generation. <br /><br />"A society grows great when old men plant trees whose shade they shall never sit in."</p>
+<p style="margin: 0; max-width: 36em">The lab has nothing to sell. Work is published openly, with the methods, so anyone can check it or take it further.</p>
+<p id="contact" style="margin: 0; max-width: 36em">Working on something related, or found a mistake? Write to <a href="mailto:aeternuslabs.tech@gmail.com" style="color: #F5B82E">aeternuslabs.tech@gmail.com</a>.</p>
+</div>
+</div>
+</section>
+</main>
+<script>
+(function(){
+  var phi=(1+Math.sqrt(5))/2, per=72, path=document.getElementById('curve'), dot=document.getElementById('dot'),
+      input=document.getElementById('turns'), out=document.getElementById('turnsOut');
+  function draw(turns){
+    var d='',x=0,y=0,n=turns*per;
+    for(var i=0;i<=n;i++){var t=i/per*2*Math.PI;
+      x=(300*Math.cos(t)+180*Math.cos(phi*t)).toFixed(1); y=(300*Math.sin(t)-180*Math.sin(phi*t)).toFixed(1);
+      d+=(i?'L':'M')+x+' '+y;}
+    path.setAttribute('d',d); dot.setAttribute('cx',x); dot.setAttribute('cy',y); out.textContent=turns;
+  }
+  input.addEventListener('input',function(){draw(+input.value)});
+  draw(+input.value);
+})();
+</script>
+</Base>

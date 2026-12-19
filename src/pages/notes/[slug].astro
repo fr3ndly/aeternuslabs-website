@@ -1,0 +1,22 @@
+---
+import Base from '../../layouts/Base.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes', ({ data }) => !data.draft);
+  return notes.map((note) => ({ params: { slug: note.id }, props: { note } }));
+}
+const { note } = Astro.props;
+const { Content } = await render(note);
+const date = note.data.date.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' });
+---
+<Base title={`${note.data.title} — Aeternus`} description={note.data.summary}>
+<main>
+<article class="note">
+<p class="note-meta">{note.data.area}, {date}</p>
+<h1>{note.data.title}</h1>
+<div class="note-body"><Content /></div>
+<p><a href="/#notes">All lab notes</a></p>
+</article>
+</main>
+</Base>
