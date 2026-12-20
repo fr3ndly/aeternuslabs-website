@@ -7,7 +7,8 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
 ---
 <Base>
 <main>
-<section id="top" style="max-width: 1240px; margin: 0 auto; padding: 24px clamp(20px, 4vw, 60px) 88px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 48px 56px">
+<div class="hero-bg">
+<section id="top" style="position: relative; z-index: 1; max-width: 1240px; margin: 0 auto; padding: 24px clamp(20px, 4vw, 60px) 88px; box-sizing: border-box; display: flex; flex-wrap: wrap; align-items: center; gap: 48px 56px">
 <div style="flex: 1 1 400px; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 28px">
 <h1 style="margin: 0; font-size: clamp(38px, 4.6vw, 62px); line-height: 1.06; font-weight: 400; font-stretch: 125%; letter-spacing: -0.02em; text-wrap: balance">Think in decades</h1>
 <p style="margin: 0; max-width: 30em; font-size: 20px">Aeternus is a small independent lab. We work on hard problems where the solutions serve future generations.</p>
@@ -21,10 +22,11 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 16px">
 <label for="turns" style="flex: 0 0 auto">Run it longer</label>
 <input id="turns" type="range" min="3" max="120" step="1" value="34" style="flex: 1 1 180px; min-width: 0; height: 44px; margin: 0; accent-color: #EDEDED">
-<output id="out" for="turns" style="flex: 0 0 5.5em; font-variant-numeric: tabular-nums"><span id="turnsOut">34</span> turns</output>
+<output id="out" for="turns" style="flex: 0 0 5.5em; font-variant-numeric: tabular-nums"><span id="turnsOut">34 turns</span></output>
 </div>
 </figure>
 </section>
+</div>
 
 <section id="research" style="background: #111111">
 <div style="max-width: 1240px; margin: 0 auto; padding: 88px clamp(20px, 4vw, 60px); box-sizing: border-box; display: flex; flex-direction: column; gap: 56px">
@@ -72,18 +74,67 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
 </section>
 </main>
 <script>
-(function(){
-  var phi=(1+Math.sqrt(5))/2, per=72, path=document.getElementById('curve'), dot=document.getElementById('dot'),
-      input=document.getElementById('turns'), out=document.getElementById('turnsOut');
-  function draw(turns){
-    var d='',x=0,y=0,n=turns*per;
-    for(var i=0;i<=n;i++){var t=i/per*2*Math.PI;
-      x=(300*Math.cos(t)+180*Math.cos(phi*t)).toFixed(1); y=(300*Math.sin(t)-180*Math.sin(phi*t)).toFixed(1);
-      d+=(i?'L':'M')+x+' '+y;}
-    path.setAttribute('d',d); dot.setAttribute('cx',x); dot.setAttribute('cy',y); out.textContent=turns;
+(function () {
+  var PHI = (1 + Math.sqrt(5)) / 2, PER = 72, MAX = 120;
+  // Turns per second: quick at first so the pattern fills in, then a slow steady crawl.
+  function speed(turns) { return turns < 30 ? 8 : 1; }
+  var path = document.getElementById('curve'), dot = document.getElementById('dot'),
+      input = document.getElementById('turns'), out = document.getElementById('turnsOut');
+
+  // Build the whole curve once, plus the running length at every point.
+  var n = MAX * PER, xs = new Float32Array(n + 1), ys = new Float32Array(n + 1), cum = new Float32Array(n + 1), d = '';
+  for (var i = 0; i <= n; i++) {
+    var t = (i / PER) * 2 * Math.PI;
+    xs[i] = 300 * Math.cos(t) + 180 * Math.cos(PHI * t);
+    ys[i] = 300 * Math.sin(t) - 180 * Math.sin(PHI * t);
+    if (i) cum[i] = cum[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
+    d += (i ? 'L' : 'M') + xs[i].toFixed(1) + ' ' + ys[i].toFixed(1);
   }
-  input.addEventListener('input',function(){draw(+input.value)});
-  draw(+input.value);
+  var total = cum[n];
+  path.setAttribute('d', d);
+  path.setAttribute('pathLength', total);
+  path.style.strokeDasharray = total + ' ' + total;
+
+  // Show the curve drawn up to `turns` (fractional), with the dot at its tip.
+  function show(turns) {
+    var f = Math.min(Math.max(turns, 0), MAX) * PER, i = Math.floor(f), k = f - i;
+    if (i >= n) { i = n - 1; k = 1; }
+    var len = cum[i] + (cum[i + 1] - cum[i]) * k;
+    path.style.strokeDashoffset = total - len;
+    dot.setAttribute('cx', (xs[i] + (xs[i + 1] - xs[i]) * k).toFixed(1));
+    dot.setAttribute('cy', (ys[i] + (ys[i + 1] - ys[i]) * k).toFixed(1));
+    var whole = Math.max(1, Math.floor(turns));
+    input.value = whole; out.textContent = whole + (whole === 1 ? ' turn' : ' turns');
+  }
+
+  var current = 0, last = 0, raf = 0, visible = true;
+  var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  function tick(now) {
+    raf = 0;
+    if (!visible || reduce.matches || current >= MAX) return;
+    if (last) current = Math.min(MAX, current + ((now - last) / 1000) * speed(current));
+    last = now;
+    show(current);
+    raf = requestAnimationFrame(tick);
+  }
+  function start() { if (!raf && visible && !reduce.matches && current < MAX) { last = 0; raf = requestAnimationFrame(tick); } }
+  function stop() { if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+
+  // Dragging the slider jumps the drawing there; it keeps going from that point.
+  input.addEventListener('input', function () { current = +input.value; show(current); start(); });
+
+  // Only run while the curve is on screen and the tab is open.
+  new IntersectionObserver(function (entries) {
+    visible = entries[0].isIntersecting && !document.hidden;
+    visible ? start() : stop();
+  }).observe(path.ownerSVGElement);
+  document.addEventListener('visibilitychange', function () { visible = !document.hidden; visible ? start() : stop(); });
+
+  // Reduced motion: show a finished pattern and let the slider set it.
+  function applyMotionPref() { if (reduce.matches) { stop(); current = 34; show(current); } else start(); }
+  reduce.addEventListener('change', applyMotionPref);
+  if (reduce.matches) { current = 34; show(current); } else { show(0.001); start(); }
 })();
 </script>
 </Base>
