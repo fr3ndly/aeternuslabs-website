@@ -21,8 +21,8 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
 </svg>
 <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; font-size: 16px">
 <label for="turns" style="flex: 0 0 auto">Run it longer</label>
-<input id="turns" type="range" min="3" max="120" step="1" value="34" style="flex: 1 1 180px; min-width: 0; height: 44px; margin: 0; accent-color: #EDEDED">
-<output id="out" for="turns" style="flex: 0 0 5.5em; font-variant-numeric: tabular-nums"><span id="turnsOut">34 turns</span></output>
+<input id="turns" type="range" min="3" max="120" step="1" value="20" style="flex: 1 1 180px; min-width: 0; height: 44px; margin: 0; accent-color: #EDEDED">
+<output id="out" for="turns" style="flex: 0 0 5.5em; font-variant-numeric: tabular-nums"><span id="turnsOut">20 turns</span></output>
 </div>
 </figure>
 </section>
@@ -76,8 +76,8 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
 <script>
 (function () {
   var PHI = (1 + Math.sqrt(5)) / 2, PER = 72, MAX = 120;
-  // Turns per second: quick at first so the pattern fills in, then a slow steady crawl.
-  function speed(turns) { return turns < 30 ? 8 : 1; }
+  var START = 20;  // turns already drawn when the page opens
+  var SPEED = 0.25; // turns per second: one slow pass every 4 seconds
   var path = document.getElementById('curve'), dot = document.getElementById('dot'),
       input = document.getElementById('turns'), out = document.getElementById('turnsOut');
 
@@ -113,7 +113,7 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
   function tick(now) {
     raf = 0;
     if (!visible || reduce.matches || current >= MAX) return;
-    if (last) current = Math.min(MAX, current + ((now - last) / 1000) * speed(current));
+    if (last) current = Math.min(MAX, current + ((now - last) / 1000) * SPEED);
     last = now;
     show(current);
     raf = requestAnimationFrame(tick);
@@ -132,9 +132,9 @@ const fmt = (d: Date) => d.toLocaleDateString('en-US', { year: 'numeric', month:
   document.addEventListener('visibilitychange', function () { visible = !document.hidden; visible ? start() : stop(); });
 
   // Reduced motion: show a finished pattern and let the slider set it.
-  function applyMotionPref() { if (reduce.matches) { stop(); current = 34; show(current); } else start(); }
+  function applyMotionPref() { if (reduce.matches) { stop(); show(current); } else start(); }
   reduce.addEventListener('change', applyMotionPref);
-  if (reduce.matches) { current = 34; show(current); } else { show(0.001); start(); }
+  current = START; show(current); start();
 })();
 </script>
 </Base>
